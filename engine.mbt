@@ -26,6 +26,7 @@ struct Fit {
 ///|
 #derive(ToJson)
 struct Report {
+  timing : Timing
   trace : Trace
   frames : Array[Frame]
   rate : Int32
@@ -240,7 +241,17 @@ fn run(
       fits[0].score - fits[1].score < 6.0 ||
       faults * 2 >= frames.length()
     )
-  Ok({ trace, frames, rate, uncertain, fits, faults, ignored, mode, })
+  Ok({
+    timing: measure(trace, frames, rate),
+    trace,
+    frames,
+    rate,
+    uncertain,
+    fits,
+    faults,
+    ignored,
+    mode,
+  })
 }
 
 ///|

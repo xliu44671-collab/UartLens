@@ -8,6 +8,10 @@ import {
 // Values
 pub fn analyze(String, Double, Int32, String) -> String
 
+pub fn export_csv(String, Double, Int32, String) -> String
+
+pub fn sample(Int32) -> String
+
 // Errors
 
 // Types and methods
@@ -19,6 +23,9 @@ type Frame
 
 #derive(@json.ToJson)
 type Report
+
+#derive(@json.ToJson)
+type Timing
 
 #derive(@json.ToJson)
 type Trace

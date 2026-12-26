@@ -93,3 +93,22 @@ test "report header and stable decimal representation" {
   assert_true(s.contains(",parity,auto"))
   assert_eq(s.split("\r\n").count(), 15)
 }
+
+///|
+test "timing residual excludes idle time" {
+  let s = "0,1\n10,0\n21,1\n140,0\n150,1\n250,1"
+  let r = run(s, 1.0, 100000, "8N1").unwrap()
+  assert_eq(r.timing.count, 2)
+  assert_eq(r.timing.frame, 1)
+  assert_true((r.timing.worst_pct - 10.0).abs() < 0.00001)
+  assert_true((r.timing.mean_abs_pct - 5.0).abs() < 0.00001)
+  assert_eq(r.timing.gap_us, 30.0)
+  assert_eq(r.timing.after_frame, 1)
+}
+
+///|
+test "no internal transitions means no timing observations" {
+  let r = run("0,1\n1,0\n24,0", 1.0, 1000000, "8N1").unwrap()
+  assert_eq(r.timing.count, 0)
+  assert_eq(r.timing.frame, 0)
+}
