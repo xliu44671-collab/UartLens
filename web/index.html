@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>UartLens · 串口波形分析仪</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #152537;
+        background: #f1f4f7;
+        font:
+          14px/1.55 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        --green: #007763;
+        --line: #dfe6ed;
+        --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      main,
+      header > div {
+        max-width: 1210px;
+        margin: auto;
+        padding: 0 32px;
+      }
+      header > div,
+      .row,
+      button,
+      .brand,
+      .group,
+      label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .row,
+      header > div {
+        justify-content: space-between;
+      }
+      header > div {
+        height: 70px;
+      }
+      .brand {
+        font: bold 24px Arial;
+        letter-spacing: -1px;
+      }
+      .brand svg {
+        width: 36px;
+        height: 36px;
+      }
+      .brand small {
+        font: 500 14px system-ui;
+        border-left: 1px solid var(--line);
+        padding-left: 14px;
+        margin-left: 5px;
+        color: #576478;
+        letter-spacing: 1px;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        background: white;
+        border: 1px solid #d3dce4;
+        border-radius: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        min-height: 38px;
+      }
+      button {
+        justify-content: center;
+        gap: 7px;
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      button:hover,
+      select:hover {
+        border-color: #319888;
+        color: var(--green);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .primary {
+        background: var(--green);
+        border-color: var(--green);
+        color: white;
+      }
+      .primary:hover {
+        background: #005f52;
+        color: white;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #ffad54;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 23px;
+        letter-spacing: -0.5px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      .bar {
+        margin: 24px 0 16px;
+      }
+      .note {
+        font-size: 12px;
+        color: #667589;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 2px 4px #0f2d4904;
+        overflow: hidden;
+      }
+      .config {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 13px 18px;
+        font-size: 13px;
+      }
+      .config label {
+        color: #526074;
+        gap: 7px;
+      }
+      .config select,
+      .config input {
+        min-height: 34px;
+        padding: 6px 8px;
+        color: #192c40;
+        font:
+          600 13px var(--mono),
+          system-ui;
+      }
+      #manual {
+        width: 104px;
+      }
+      .config #fileName {
+        margin-left: auto;
+        max-width: 260px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .led {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #16b58c;
+        margin-right: 7px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+      }
+      .metrics > div {
+        padding: 0 24px;
+        border-left: 1px solid var(--line);
+      }
+      .metrics > div:first-child {
+        border: 0;
+      }
+      .metrics span {
+        font-size: 12px;
+        color: #5c6b7d;
+      }
+      .metrics strong {
+        display: block;
+        font: 600 26px var(--mono);
+        letter-spacing: -0.8px;
+        margin-top: 4px;
+      }
+      .metrics small {
+        font-size: 13px;
+        color: #607081;
+        letter-spacing: 0;
+      }
+      .green {
+        color: var(--green);
+      }
+      .orange {
+        color: #c04a16;
+      }
+      .scope {
+        background: #101f30;
+        border: 1px solid #0a1926;
+        color: #f2f6fd;
+        border-radius: 15px;
+        margin-top: 16px;
+        overflow: hidden;
+      }
+      .scope .row,
+      .title {
+        padding: 15px 20px;
+      }
+      .scope button {
+        background: #1b3044;
+        border-color: #34485d;
+        color: #dfebf7;
+        font-size: 13px;
+        min-height: 31px;
+        padding: 3px 10px;
+      }
+      .scope button:hover {
+        background: #34526a;
+      }
+      .scope .group {
+        gap: 6px;
+      }
+      .scope .note {
+        color: #98b0c6;
+      }
+      .scope h2 {
+        font-size: 15px;
+      }
+      .scope .light {
+        color: #6ae6c7;
+      }
+      .dot {
+        background: #5ce2c2;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        margin-right: 5px;
+      }
+      .scope .row:last-child {
+        border-top: 1px solid #293b4d;
+        padding: 11px 20px;
+        font:
+          12px var(--mono),
+          system-ui;
+        color: #b2c6d9;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 211px;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      #position {
+        width: 90%;
+        margin: 0 5% 5px;
+        min-height: 18px;
+        accent-color: #68dcc4;
+        padding: 0;
+      }
+      input[type='range'] {
+        background: transparent;
+      }
+      .tables {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr);
+        gap: 16px;
+        margin-top: 16px;
+        align-items: start;
+      }
+      .title {
+        border-bottom: 1px solid var(--line);
+        min-height: 61px;
+      }
+      .title label {
+        font-size: 12px;
+        color: #55667a;
+        gap: 5px;
+        cursor: pointer;
+      }
+      input[type='checkbox'] {
+        margin: 0;
+        min-height: auto;
+        accent-color: var(--green);
+      }
+      table {
+        border-spacing: 0;
+        width: 100%;
+        text-align: left;
+        font:
+          13px var(--mono),
+          system-ui;
+      }
+      td,
+      th {
+        padding: 10px 16px;
+        white-space: nowrap;
+        border-bottom: 1px solid #e8eef2;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: #f8fafc;
+        font: 500 12px system-ui;
+        color: #607181;
+      }
+      tbody tr {
+        cursor: pointer;
+      }
+      tbody tr:hover {
+        background: #f5fbfa;
+      }
+      tr.selected {
+        background: #e4f7f2;
+      }
+      tr.selected td:first-child {
+        box-shadow: inset 3px 0 var(--green);
+      }
+      .scroll {
+        max-height: 318px;
+        overflow: auto;
+      }
+      td button {
+        padding: 0;
+        border: 0;
+        min-height: 0;
+        background: transparent;
+        color: var(--green);
+      }
+      .status {
+        font: 500 12px system-ui;
+      }
+      #detail {
+        padding: 16px 20px;
+      }
+      #detail b {
+        font: 600 22px var(--mono);
+      }
+      .bits {
+        display: flex;
+        gap: 3px;
+        margin: 17px 0 9px;
+      }
+      .bits div {
+        flex: 1;
+        text-align: center;
+        font: 12px var(--mono);
+        color: #66798c;
+        min-width: 0;
+      }
+      .bits strong {
+        display: block;
+        padding: 9px 0;
+        border-radius: 5px;
+        background: #edf2f8;
+        color: #263f5a;
+        font-size: 15px;
+        margin-top: 5px;
+      }
+      .bits .data {
+        background: #ddf5ef;
+        color: #006655;
+      }
+      .bits .bad {
+        color: #aa340c;
+        background: #ffe3d5;
+      }
+      .msg {
+        margin-top: 13px;
+        padding: 12px;
+        background: #f2f6f9;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .warn {
+        color: #9d3d12;
+        background: #ffeddd;
+      }
+      #warning {
+        margin: 12px 0;
+      }
+      footer {
+        text-align: center;
+        padding: 20px 0 32px;
+      }
+      .mono {
+        font-family: var(--mono);
+      }
+      .ghost {
+        border: 0;
+        background: transparent;
+      }
+      .controls button {
+        padding: 3px 8px;
+        min-height: 30px;
+      }
+      #decoded {
+        font: 14px/1.55 var(--mono);
+        letter-spacing: 1px;
+        word-break: break-all;
+        white-space: pre-wrap;
+        margin: 7px 0;
+        color: #384e66;
+      }
+      .pad {
+        padding: 12px 16px;
+      }
+      dialog {
+        border: 0;
+        border-radius: 16px;
+        color: inherit;
+        width: min(92%, 510px);
+        padding: 24px;
+      }
+      dialog::backdrop {
+        background: #06172270;
+      }
+      dialog p {
+        margin: 14px 0;
+      }
+      pre {
+        background: #edf3f7;
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .footnav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 15px;
+        border-top: 1px solid var(--line);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 880px) {
+        .tables {
+          grid-template-columns: 1fr;
+        }
+        main,
+        header > div {
+          padding: 0 16px;
+        }
+        .config {
+          gap: 9px;
+        }
+        .config #fileName {
+          display: none;
+        }
+        .metrics > div {
+          padding: 0 16px;
+        }
+        .brand small {
+          display: none;
+        }
+      }
+      @media (max-width: 620px) {
+        body {
+          font-size: 13px;
+        }
+        main,
+        header > div {
+          padding: 0 10px;
+        }
+        header > div {
+          height: 62px;
+        }
+        .brand {
+          font-size: 20px;
+          gap: 6px;
+        }
+        .brand svg {
+          width: 30px;
+          height: 30px;
+        }
+        .group {
+          gap: 5px;
+        }
+        button,
+        select {
+          padding: 7px 9px;
+        }
+        .bar {
+          margin: 16px 2px 12px;
+        }
+        .bar select {
+          max-width: 52vw;
+          font-size: 12px;
+        }
+        h1 {
+          font-size: 19px;
+        }
+        .hide {
+          display: none;
+        }
+        .config {
+          gap: 10px;
+          padding: 11px;
+        }
+        .config label {
+          font-size: 12px;
+          gap: 4px;
+          flex-direction: column;
+          align-items: start;
+        }
+        .config select {
+          font-size: 12px;
+          padding: 6px 4px;
+        }
+        .metrics {
+          padding: 13px 0;
+          grid-template-columns: 1.25fr 1.1fr 0.8fr 0.8fr;
+        }
+        .metrics > div {
+          padding: 0 8px;
+        }
+        .metrics strong {
+          font-size: 18px;
+        }
+        .metrics small {
+          font-size: 10px;
+        }
+        .metrics span,
+        .scope .note {
+          font-size: 11px;
+        }
+        .scope .row,
+        .title {
+          padding: 12px;
+        }
+        .scope .row:last-child {
+          padding: 10px 12px;
+          font-size: 11px;
+          flex-wrap: wrap;
+        }
+        .scope .row:first-child {
+          gap: 4px;
+        }
+        .scope button {
+          padding: 4px 8px;
+        }
+        .scope h2 {
+          font-size: 14px;
+        }
+        canvas {
+          height: 185px;
+        }
+        td,
+        th {
+          padding: 9px 7px;
+        }
+        table {
+          font-size: 12px;
+        }
+        .tables {
+          gap: 12px;
+        }
+        .scroll {
+          max-height: 245px;
+        }
+        #detail {
+          padding: 12px;
+        }
+        .scope,
+        .tables {
+          margin-top: 12px;
+        }
+        .title {
+          min-height: 50px;
+        }
+        #help {
+          padding: 5px;
+        }
+        .brand {
+          letter-spacing: -0.8px;
+        }
+        .panel {
+          border-radius: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="brand">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="11" fill="#007763" />
+            <path
+              d="M5 24h7V11h8v17h8V15h7"
+              fill="none"
+              stroke="white"
+              stroke-width="3"
+              stroke-linejoin="round"
+            /></svg
+          >UartLens<small>串口波形分析仪</small>
+        </div>
+        <div class="group">
+          <button class="ghost" id="help" aria-label="使用说明">
+            <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14M12 16v2" /></svg
+            ><span class="hide">使用说明</span>
+          </button>
+          <button id="open">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6" /></svg
+            >导入<span class="hide">CSV</span>
+          </button>
+          <button id="save" class="primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+            >导出<span class="hide">报告</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="row bar">
+        <h1>波形分析</h1>
+        <select id="demo" aria-label="切换波形">
+          <option value="0">示例 01 · 正常传输</option>
+          <option value="1">示例 02 · 校验位错误</option>
+          <option value="2">示例 03 · 停止位错误</option>
+          <option id="custom" value="3" hidden>已导入文件</option>
+        </select>
+      </div>
+      <input id="pick" type="file" accept=".csv,.txt" hidden />
+      <div class="panel">
+        <div class="config">
+          <label
+            >波特率<select id="baud">
+              <option value="0">自动识别</option>
+              <option>9600</option>
+              <option>19200</option>
+              <option>38400</option>
+              <option>57600</option>
+              <option>115200</option>
+              <option>230400</option>
+              <option>921600</option>
+              <option value="-1">自定义</option>
+            </select></label
+          >
+          <input
+            type="number"
+            id="manual"
+            min="50"
+            max="4000000"
+            value="115200"
+            hidden
+            aria-label="自定义波特率"
+          />
+          <label
+            >帧格式<select id="mode">
+              <option>8N1</option>
+              <option>8E1</option>
+              <option>8O1</option>
+              <option>8N2</option>
+              <option>7E1</option>
+              <option>7O1</option>
+            </select></label
+          >
+          <label
+            >时间单位<select id="unit">
+              <option value="1">μs 微秒</option>
+              <option value="1000">ms 毫秒</option>
+              <option value="1000000">s 秒</option>
+              <option value="0.001">ns 纳秒</option>
+            </select></label
+          >
+          <span id="fileName" class="note mono"></span>
+        </div>
+        <div class="metrics" id="metrics">
+          <div><span>波特率</span><strong id="rate" class="green"></strong></div>
+          <div><span>位宽 · μs</span><strong id="width"></strong></div>
+          <div><span>总帧数</span><strong id="total"></strong></div>
+          <div><span>异常帧</span><strong id="faults"></strong></div>
+        </div>
+      </div>
+      <p id="warning" class="msg warn" role="status" hidden></p>
+      <section id="result">
+        <div class="scope">
+          <div class="row">
+            <div class="group">
+              <i class="dot"></i>
+              <h2>RX 波形</h2>
+              <span class="note mono hide" id="span"></span>
+            </div>
+            <div class="group">
+              <button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button
+              ><button id="focus">单帧</button><button id="all">全览</button>
+            </div>
+          </div>
+          <canvas id="wave" aria-label="RX 数字波形，点击选帧，水平拖动平移"></canvas
+          ><input id="position" type="range" min="0" max="10000" value="0" aria-label="波形窗口位置" />
+          <div class="row">
+            <span id="scale"></span><span class="hide">拖动平移　·　点击波形定位帧</span
+            ><span id="cursor" class="light"></span>
+          </div>
+        </div>
+        <div class="tables">
+          <div class="panel">
+            <div class="row title">
+              <h2>解码列表</h2>
+              <label><input type="checkbox" id="only" />只看异常</label>
+            </div>
+            <div class="scroll" id="list">
+              <table>
+                <thead>
+                  <tr>
+                    <th>帧</th>
+                    <th>起点 μs</th>
+                    <th>HEX</th>
+                    <th>ASCII</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+              <p class="note pad" hidden id="empty">没有检测到异常帧。</p>
+            </div>
+            <div class="footnav note controls">
+              <button id="back">上一页</button><span id="page"></span><button id="next">下一页</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row title">
+              <h2 id="frame"></h2>
+              <div class="group controls">
+                <button id="prevF" aria-label="上一帧">←</button
+                ><button id="nextF" aria-label="下一帧">→</button>
+              </div>
+            </div>
+            <div id="detail">
+              <div class="row"><b id="byte"></b><span id="when" class="mono note"></span></div>
+              <div class="bits" id="bits"></div>
+              <div class="note">S 起始　D 数据（低位在前）　P 校验　T 停止</div>
+              <div class="msg" id="reason"></div>
+              <div class="note" style="margin-top: 15px">文本预览 · 异常帧以 � 标记</div>
+              <div id="decoded"></div>
+            </div>
+          </div>
+        </div>
+        <details class="panel" style="margin-top: 16px; padding: 14px 18px">
+          <summary style="cursor: pointer; font-weight: 600">时序诊断与波特率候选</summary>
+          <p id="timing" style="margin: 12px 0"></p>
+          <div class="group" style="flex-wrap: wrap" id="fits"></div>
+          <p class="note" style="margin-top: 10px">
+            偏差为帧内跳变到最近理想位边界的距离，占位宽的百分比。评分用于比较候选值，并非正确率。点选候选值后切换为手动模式。
+          </p>
+        </details>
+      </section>
+      <footer class="note"><i class="led"></i>本地处理，文件不上传　·　UartLens 0.1　/　MoonBit</footer>
+    </main>
+    <dialog id="guide">
+      <h2>导入波形</h2>
+      <p>
+        从逻辑分析仪导出单通道、空闲高电平的数字采样。每行两列，第一列是递增时间，第二列是 0 或
+        1。可省略表头。保留起始位前的空闲电平，末行写明采集结束时的时间和电平。
+      </p>
+      <pre>
+time_us,level
+0,1
+10,0
+20,1
+110,1</pre>
+      <p>
+        上例手动设为 100000 波特、8N1，结果为
+        0xFF。无单位表头默认微秒。导入后可修改波特率、时间单位及帧格式。仅自动推测波特率。
+      </p>
+      <p>
+        最大 4 MiB、20 万行、4 万次跳变。点选解码列表查看各位，橙色表示异常。时间从首行起算。导出 CSV
+        包含逐帧状态。
+      </p>
+      <div class="row">
+        <button id="example">下载当前输入</button><button class="primary" id="close">知道了</button>
+      </div>
+    </dialog>
+    <script type="module">
+      /* ENGINE */
+      /* APP */
+    </script>
+  </body>
+</html>

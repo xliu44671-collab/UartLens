@@ -1,0 +1,9 @@
+{
+  "name": "uartlens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "moon test --target js && moon test --target wasm-gc && moon build --target js --release && node scripts/check.mjs",
+    "build": "moon build --target js --release && node scripts/build.mjs"
+  }
+}
