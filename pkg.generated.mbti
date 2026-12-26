@@ -1,0 +1,28 @@
+// Generated file, DON'T EDIT IT
+package "uartlens/uartlens"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn analyze(String, Double, Int32, String) -> String
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+type Fit
+
+#derive(@json.ToJson)
+type Frame
+
+#derive(@json.ToJson)
+type Report
+
+#derive(@json.ToJson)
+type Trace
+
+// Type aliases
+
+// Traits
